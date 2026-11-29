@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8"><title>Starożytna Grecja</title><style>
+@page{size:A4;margin:13mm 15mm}
+*{box-sizing:border-box}
+body{margin:0;color:#172f44;font:13pt/1.4 Arial,sans-serif}
+.page{height:269mm;display:flex;flex-direction:column;break-after:page;--accent:#215574}
+.page:last-child{break-after:auto}
+header{border-bottom:2px solid var(--accent);padding-bottom:2mm}
+header p,footer{font-size:10.5pt;color:#375368}
+header p,h1,h2,p{margin:0}
+h1{font-size:22pt}h2{font-size:15pt;margin:3mm 0 1mm;color:var(--accent)}
+.name{margin:3mm 0 1mm;font-size:12pt}
+.task{margin-top:2mm;padding:2mm 3mm;border:1px solid #afc4ce;border-radius:2mm;break-inside:avoid}
+.prompt{display:flex;align-items:baseline;gap:3mm;font-weight:bold}
+.num{flex:none;color:var(--accent);min-width:6mm}
+.choices{margin:1mm 0 0 9mm;display:grid;gap:.2mm;font-size:12.5pt}
+.choices div{display:flex;align-items:baseline;gap:2.5mm}
+.letter{width:5.7mm;height:5.7mm;flex:none;display:inline-flex;justify-content:center;align-items:center;border:1px solid #384e60;border-radius:50%;font-size:10pt;font-weight:bold}
+.tf{display:flex;align-items:baseline;justify-content:space-between;gap:3mm;padding-block:3mm}
+.pf{white-space:nowrap;font-size:12pt}
+.bank{display:flex;gap:2mm 5mm;flex-wrap:wrap;margin:2mm 0;padding:2.5mm 3mm;border:1.5px dashed var(--accent);font-weight:bold}
+.write{height:9mm;border-bottom:1px solid #475768;margin:0 2mm 1mm 9mm}
+footer{margin-top:auto;border-top:1px solid #a0b4bf;padding-top:2mm;display:flex;justify-content:space-between;gap:5mm}
+.mark{margin-top:4mm;font-size:11pt}
+.keys{margin-top:3mm;border-collapse:collapse;width:100%;text-align:left;font-size:12.5pt}
+th,td{border-bottom:1px solid #ccd9df;padding:1.7mm 2.5mm}th{color:var(--accent)}
+</style></head><body><main id="pages"></main>
+<script type="module">
+import {tests} from './testy.js';
+const selection = new URLSearchParams(location.search).get('test');
+const keyMode = selection === 'klucz';
+const letters = 'ABC';
+const escape = value => String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+function header(group,title) {
+  return '<header><p>Historia · klasa 5 · Grupa ' + group + '</p><h1>' + title + '</h1></header>';
+}
+function footer(group,page,count) {
+  return '<footer><span>Starożytna Grecja · Grupa ' + group + '</span><span>Strona ' + page + ' z ' + count + '</span></footer>';
+}
+function prompt(q,i) {
+  return '<div class="prompt"><span class="num">' + i + '.</span><span>' + escape(q.question) + '</span></div>';
+}
+function question(q,i) {
+  if(q.kind==='truth') return '<div class="task tf">'+prompt(q,i)+'<span class="pf">○ Prawda　○ Fałsz</span></div>';
+  if(q.kind==='fill') return '<div class="task">'+prompt(q,i)+'<div class="write"></div></div>';
+  const options=q.options.map((answer,n)=>'<div><span class="letter">'+letters[n]+'</span>'+escape(answer)+'</div>');
+  return '<div class="task">'+prompt(q,i)+'<div class="choices">'+options.join('')+'</div></div>';
+}
+const scale='20 pkt – celujący · 18–19 – bardzo dobry · 15–17 – dobry · 11–14 – dostateczny · 7–10 – dopuszczający · 0–6 – niedostateczny';
+function sheet(group) {
+  const t=tests[group];
+  const items=(first,last)=>t.questions.slice(first-1,last).map((q,i)=>question(q,first+i)).join('');
+  const pages=[1,7].map((first,i)=>header(group,'Starożytna Grecja')+
+    (i===0?'<p class="name">Imię i nazwisko _________________________　Klasa _____　Data __________</p>':'')+
+    '<h2>Wybierz jedną odpowiedź</h2><p>Zakreśl literę A, B albo C. Za każde zadanie możesz zdobyć 1 punkt.</p>'+
+    items(first,first+5));
+  pages.push(header(group,'Starożytna Grecja')+'<h2>Prawda czy fałsz?</h2><p>Przy każdym zdaniu zaznacz jedną odpowiedź.</p>'+items(13,17)+
+    '<h2>Uzupełnij trzy zdania</h2><p>Wpisz po jednym słowie z ramki. Dwa słowa zostaną.</p><div class="bank">'+
+    t.words.map(w=>'<span>'+escape(w)+'</span>').join('')+'</div>'+items(18,20)+'<p class="mark"><b>Wynik ______ / 20 pkt</b><br>'+scale+'</p>');
+  return pages.map((p,i)=>'<section class="page">'+p+footer(group,i+1,3)+'</section>').join('');
+}
+function key(group,n) {
+  const rows=tests[group].questions.map((q,i)=>{
+    const answer=q.kind==='choice'?letters[q.answer]+' · '+q.options[q.answer]:q.kind==='truth'?(q.answer?'Prawda':'Fałsz'):q.answer;
+    return '<tr><td>'+(i+1)+'</td><td>'+escape(answer)+'</td></tr>';
+  });
+  return '<section class="page">'+header(group,'Klucz odpowiedzi')+
+    '<table class="keys"><thead><tr><th scope="col">Zadanie</th><th scope="col">Poprawna odpowiedź</th></tr></thead><tbody>'+rows.join('')+'</tbody></table><p class="mark">Każde zadanie jest za 1 punkt. Łącznie 20 punktów.<br>'+scale+'</p>'+footer(group,n+1,4)+'</section>';
+}
+document.title='Starożytna Grecja · '+(keyMode?'Klucz odpowiedzi':'Test '+selection);
+document.getElementById('pages').innerHTML=keyMode?Object.keys(tests).map(key).join(''):sheet(Object.hasOwn(tests,selection)?selection:'A');
+window.__PRINT_READY__=true;
+</script></body></html>
